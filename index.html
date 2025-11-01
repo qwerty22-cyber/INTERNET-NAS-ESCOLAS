@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard de Escolas conectadas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --fsau-green: #2BA24C;
+    --fsau-yellow: #F2C200;
+    --fsau-red: #E53935;
+    --fsau-black: #000000;
+    --fsau-gray: #F5F5F7;
+    --fsau-ink: #1F2937;
+    --line-soft: #B7D9C3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fsau-gray); color: var(--fsau-ink);
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+  header.app { background: white; border-bottom: 6px solid var(--fsau-black);
+    display: grid; grid-template-columns: auto 1fr; gap: 16px; padding: 12px 24px; align-items:center; }
+  .logo { width: 56px; height: 56px; background: url('data:image/jpeg;base64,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') center/cover no-repeat; border-radius: 8px; border:2px solid var(--fsau-black); }
+  .title h1 { margin: 0; font-size: 20px; font-weight: 800; color: var(--fsau-ink); }
+  main { padding: 18px; max-width: 1400px; margin: 0 auto; }
+  .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; }
+  .card { background: white; border-radius: 14px; padding: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.06); border: 2px solid var(--fsau-black); }
+  .card h2 { margin: 0 0 10px; font-size: 16px; color: var(--fsau-ink); border-left: 6px solid var(--fsau-green); padding-left:10px; }
+  #map { height: 520px; border-radius: 12px; border: 2px solid var(--fsau-black); }
+  .controls { display:flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; align-items:center; }
+  .legend { display:flex; flex-wrap:wrap; gap:10px; font-size:12px; border-top: 2px dashed var(--line-soft); padding-top:8px; }
+  .swatch { width:12px; height:12px; border-radius:3px; display:inline-block; border:1px solid var(--fsau-black); }
+  canvas { border: 2px solid var(--fsau-black); border-radius: 10px; padding:6px; background:#fff; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background:#fff; border:2px solid var(--fsau-black); border-radius:12px; overflow:hidden; page-break-inside:auto; }
+  thead { display: table-header-group; }
+  thead th { background: var(--fsau-black); color:#fff; cursor: pointer; }
+  th, td { padding: 10px; border-bottom: 1px solid var(--line-soft); }
+  tr { page-break-inside: avoid; }
+  tr:hover td { background: #FCF6CF; }
+  .pager { display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-top:10px; flex-wrap:wrap; }
+  .pager select, .pager button { border:2px solid var(--fsau-black); background:#fff; color: var(--fsau-ink); border-radius: 8px; padding:6px 10px; cursor:pointer; }
+  .pager .info { margin-right:auto; font-size:12px; color:#555; }
+  .pager button[disabled] { opacity:0.5; cursor:not-allowed; }
+  .cap-note { font-size:12px; color: var(--fsau-red); margin-left:6px; display:none; }
+
+  .filters { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .badge { border:2px solid var(--fsau-black); background:#fff; padding:4px 10px; border-radius:20px; font-size:12px; }
+
+  /* ---- PRINT HEADER/FOOTER ---- */
+  .print-header, .print-footer { display:none; }
+  @page { margin: 18mm 14mm; }
+  @media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .legend, .no-print { display:none !important; }
+    .print-header, .print-footer { position: fixed; left:0; right:0; display:block; }
+    .print-header { top:0; height: 70px; border-bottom: 3px solid var(--fsau-black); padding: 10px 14mm; }
+    .print-footer { bottom:0; height: 40px; border-top: 2px solid var(--fsau-black); padding: 6px 14mm; font-size: 11px; }
+    .ph-wrap { display:flex; align-items:center; gap:12px; }
+    .ph-logo { width: 42px; height: 42px; background: url('data:image/jpeg;base64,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') center/cover no-repeat; border:2px solid var(--fsau-black); border-radius:6px; }
+    .ph-text h1 { margin:0; font-size: 16px; font-weight:800; }
+    main { margin-top: 84px; margin-bottom: 52px; }
+  }
+</style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0ea5e9">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/service-worker.js')
+        .catch(err => console.error('SW registration failed:', err));
+    });
+  }
+</script>
+</head>
+<body>
+<header class="app">
+  <div class="logo"></div>
+  <div class="title">
+    <h1>Dashboard de Escolas conectadas</h1>
+  </div>
+</header>
+
+<!-- PRINT header/footer -->
+<div class="print-header">
+  <div class="ph-wrap">
+    <div class="ph-logo"></div>
+    <div class="ph-text">
+      <h1>Dashboard de Escolas conectadas</h1>
+    </div>
+  </div>
+</div>
+<div class="print-footer">
+  <div>© FSAU 2025</div>
+</div>
+
+<main>
+  <div class="grid">
+    <section class="card">
+      <h2>Mapa de Moçambique</h2>
+      <div class="controls">
+        <span>Total de escolas: <b id="totAll">-</b></span>
+      </div>
+      <div id="map"></div>
+      <div class="controls">
+        <div class="legend" id="legend"></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Escolas por Província</h2>
+      <canvas id="barChart" height="300"></canvas>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:18px">
+    <h2>Lista de Escolas</h2>
+
+    <div class="controls filters">
+      <label for="catFilter">Categoria:</label>
+      <select id="catFilter">
+        <option value="">Todas</option>
+        <option value="Básica">Básica</option>
+        <option value="Secundária">Secundária</option>
+        <option value="Universidade">Universidade</option>
+        <option value="Instituto Médio">Instituto Médio</option>
+      </select>
+      <span class="badge" id="cntBasica">Básica: 0</span>
+      <span class="badge" id="cntSec">Secundária: 0</span>
+      <span class="badge" id="cntUni">Universidade: 0</span>
+      <span class="badge" id="cntIM">Inst. Médio: 0</span>
+    </div>
+
+    <div class="controls" style="justify-content:space-between; gap:12px">
+      <div class="pager" style="margin:0">
+        <span class="info" id="pgInfo"></span>
+        <label style="font-size:12px">Linhas por página:
+          <select id="pageSize">
+            <option>5</option>
+            <option selected>10</option>
+            <option>20</option>
+            <option>50</option>
+            <option>100</option>
+            <option value="25" style="display:none">25</option>
+          </select>
+          <span id="capNote" class="cap-note">máx. 25 aplicado</span>
+        </label>
+        <button id="prevBtn">‹ Anterior</button>
+        <button id="nextBtn">Próxima ›</button>
+        <button id="btnCsvPage">Exportar CSV (página)</button>
+        <button id="btnCsvAll">Exportar CSV (filtrado)</button>
+      </div>
+      <div class="searchbox">
+        <label for="q" style="font-size:12px">Pesquisar:</label>
+        <input id="q" type="search" placeholder="Escola, província ou categoria…" style="border:2px solid var(--fsau-black); border-radius:8px; padding:6px 10px;" />
+      </div>
+    </div>
+
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th data-key="school">Escola ▲▼</th>
+          <th data-key="province">Província ▲▼</th>
+          <th data-key="category">Categoria ▲▼</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+const rowsRaw = [{"school": "Escola Secundaria de Mueda", "province": "Cabo Delgado"}, {"school": "Instituto de Ciências de Saúde de Pemba", "province": "Cabo Delgado"}, {"school": "Escola Secundária 16 de Junho", "province": "Cabo Delgado"}, {"school": "Escola Secundaria de Pemba", "province": "Cabo Delgado"}, {"school": "Escola Secundaria de Mecufi", "province": "Cabo Delgado"}, {"school": "IFPELAC - Pemba", "province": "Cabo Delgado"}, {"school": "Escola Primaria e Secundaria 19 de Outubro", "province": "Cabo Delgado"}, {"school": "Escola Secundaria Mbavala", "province": "Cabo Delgado"}, {"school": "Instituto Industrial e Comercial de Pemba", "province": "Cabo Delgado"}, {"school": "Instituto Industrial e Comercila Eng.Filipe.J. Nyusi- Namaua-Mueda", "province": "Cabo Delgado"}, {"school": "Instituo Industrial de Montepuez", "province": "Cabo Delgado"}, {"school": "Instituto de ciencias de Saude", "province": "Cabo Delgado"}, {"school": "Escola Superior de Negocios e Empreendedorismo de Chibuto", "province": "Gaza"}, {"school": "Escola secundaria de Maqueze", "province": "Gaza"}, {"school": "Escola Secundária de Chilembene", "province": "Gaza"}, {"school": "Escola Secundaria de Chokwe", "province": "Gaza"}, {"school": "Escola secundaria de Mahombe", "province": "Gaza"}, {"school": "Escola secundaria josina Machel de Bilene", "province": "Gaza"}, {"school": "Instituto de Ciências de Saúde de Chicuambene", "province": "Gaza"}, {"school": "Escola Secundaria Mazivila", "province": "Gaza"}, {"school": "Instituto Industrial e Comercial 07 de Setembro", "province": "Gaza"}, {"school": "Escola Secundária de Zonguene", "province": "Gaza"}, {"school": "Instituto Agrário de Chokwé", "province": "Gaza"}, {"school": "Escola S. 12 de Outubro de Conhane", "province": "Gaza"}, {"school": "Universidade Save (Unisave)", "province": "Gaza"}, {"school": "Escola Secundaria do 3o Bairro da Macia", "province": "Gaza"}, {"school": "Escola secundaria de Lionde", "province": "Gaza"}, {"school": "Escola Secundaria de Ngungunhane", "province": "Gaza"}, {"school": "Escola secundaria de Guija", "province": "Gaza"}, {"school": "Escola Secundaria Joaquim Chissano", "province": "Gaza"}, {"school": "Instituto Superior Politécnico de Gaza (ISPG)", "province": "Gaza"}, {"school": "Escola Secundaria de Xai Xai", "province": "Gaza"}, {"school": "Escola secundaria Julio Nherere", "province": "Gaza"}, {"school": "Escola secundaria Mariam Ngouabi", "province": "Gaza"}, {"school": "Escola secundária Eduardo Chivambo Mondlane", "province": "Gaza"}, {"school": "Escola Secundaria de Chonguene", "province": "Gaza"}, {"school": "Escola secundária Ndambine 2000", "province": "Gaza"}, {"school": "Escola basica Luis Carlos Prestes", "province": "Gaza"}, {"school": "Escola secundaria Coca Missava", "province": "Gaza"}, {"school": "Escola secundaria de Chidenguele", "province": "Gaza"}, {"school": "Escola secundaria Samora Machel ", "province": "Gaza"}, {"school": "Escola secundaria de Incadine ", "province": "Gaza"}, {"school": "Escola secundária Sebastião Marcos Mabote", "province": "Gaza"}, {"school": "Escola Basica Eduardo Mondlane", "province": "Gaza"}, {"school": "Escola Secundária de Inhassoro", "province": "Inhambane"}, {"school": "Escola Secundária de Nhacoongo", "province": "Inhambane"}, {"school": "Instituto Técnico-Profissional Santa Maria de Mocodene", "province": "Inhambane"}, {"school": "Instituto Técnico Profissional de Cambine", "province": "Inhambane"}, {"school": "Centro de Formação Profissional IFPELAC", "province": "Inhambane"}, {"school": "Escola Secundária de Mucuque", "province": "Inhambane"}, {"school": "Escola Secundária Graça Machel Funhalouro", "province": "Inhambane"}, {"school": "Escola Secundária 7 de Abril de Maimeilane", "province": "Inhambane"}, {"school": "Escola Secundária de Massinga", "province": "Inhambane"}, {"school": "Escola Secundária Marcelino dos Santos Pambara", "province": "Inhambane"}, {"school": "Escola Secundária Graça Machel Vilanculo", "province": "Inhambane"}, {"school": "Instituto Agropecuário Familiar Rural de Homoíne", "province": "Inhambane"}, {"school": "Escola Secundária Acordos de Lusaka", "province": "Inhambane"}, {"school": "Escola Básica de Inharrime", "province": "Inhambane"}, {"school": "Escola S. Marcelino dos Santos", "province": "Inhambane"}, {"school": "Escola S. 18 de Novembro", "province": "Inhambane"}, {"school": "Escola S. Tomás Nduda", "province": "Inhambane"}, {"school": "Escola S. Nelson Mandela", "province": "Inhambane"}, {"school": "Unisave", "province": "Inhambane"}, {"school": "Escola Básica de Nhampossa", "province": "Inhambane"}, {"school": "Escola Básica 25 de Setembro", "province": "Inhambane"}, {"school": "Escola Básica 1o de Maio", "province": "Inhambane"}, {"school": "Escola Basica 3o Congresso", "province": "Inhambane"}, {"school": "Escola S. SOS", "province": "Inhambane"}, {"school": "Escola S.  De Guitambatuno", "province": "Inhambane"}, {"school": "Escola S.  3 de Fevereiro", "province": "Inhambane"}, {"school": "Escola S. de Jangamo", "province": "Inhambane"}, {"school": "Escola Basica 25 de Setembro", "province": "Inhambane"}, {"school": "Escola S.  De Muelé", "province": "Inhambane"}, {"school": "Escola Comercial e Industrial de Inhambane", "province": "Inhambane"}, {"school": "Escola secundaria Basica de Rumbana", "province": "Inhambane"}, {"school": "Escola Basica de Matadouro", "province": "Inhambane"}, {"school": "Escola Superior de Hotelaria e Turismo", "province": "Inhambane"}, {"school": "Escola Secundaria 28 de Janeiro", "province": "Inhambane"}, {"school": "Escola Superior de Desenvolvimento Rural", "province": "Inhambane"}, {"school": "Escola Basica de Bato", "province": "Inhambane"}, {"school": "Escola Basica de Nhambiho", "province": "Inhambane"}, {"school": "Escola Secundaria 4 de Outubro e 9 de Maio", "province": "Inhambane"}, {"school": "Escola secundaria de Bengo", "province": "Manica"}, {"school": "Escola secundaria Macombe", "province": "Manica"}, {"school": "Escola secundária eduardo Mondlane", "province": "Manica"}, {"school": "Escolasecundaria Josina Machel", "province": "Manica"}, {"school": "Escola secundaria de Marera", "province": "Manica"}, {"school": "Escola secundaria de Mazicuera", "province": "Manica"}, {"school": "Escola Secundaria Eusebio Lambo Gondiwa", "province": "Manica"}, {"school": "Escola Secundaria de Vanduzi", "province": "Manica"}, {"school": "Escola Secundaria Quinta das Laranjeiras", "province": "Manica"}, {"school": "Escola Secundaria de Rotanda", "province": "Manica"}, {"school": "Universidade Pungue", "province": "Manica"}, {"school": "Escola secundaria de Tembwe", "province": "Manica"}, {"school": "Escola secundária samora Machel ", "province": "Manica"}, {"school": "Escola secundária Eduardo Mondlane", "province": "Manica"}, {"school": "Escola secundária Paulo Samuel Kankhomba", "province": "Manica"}, {"school": "Escola secundária Vila Nova", "province": "Manica"}, {"school": "Escola S. de Machipanda", "province": "Manica"}, {"school": "Escola S. de Jécua", "province": "Manica"}, {"school": "Escola secundaria geral de Macate", "province": "Manica"}, {"school": "Instituto Superior Politécnico de Manica (ISPM)", "province": "Manica"}, {"school": "Instituto Agrário de Marera", "province": "Manica"}, {"school": "Instituto Médio Politécnico Armando Guebuza", "province": "Manica"}, {"school": "Instituto Médio Agrário de Chimoio", "province": "Manica"}, {"school": "Escola secundária 7 de Abril Chimoio", "province": "Manica"}, {"school": "Escola S. de Chinhamapere", "province": "Manica"}, {"school": "Centro de Formação Profissional da Machava", "province": "Maputo"}, {"school": "Escola S. Estrela Vermelha", "province": "Maputo"}, {"school": "ACIPOL", "province": "Maputo"}, {"school": "ISDEF", "province": "Maputo"}, {"school": "Escola S. de Michafutene", "province": "Maputo"}, {"school": "Universidade  Joaquim Chissano", "province": "Maputo"}, {"school": "UEM- Centro de Desenvolvimento Agrário de Sabie", "province": "Maputo"}, {"school": "Escola Secundaria Eduardo Mondlane ", "province": "Maputo"}, {"school": "Escola basica ponta De Ouro", "province": "Maputo"}, {"school": "Escola basica 2 de janeiro", "province": "Maputo"}, {"school": "Escola de educacao basica de Pessene", "province": "Maputo"}, {"school": "Escola de Educação Básica de Tenga", "province": "Maputo"}, {"school": "Escola Basica 7 de Abril de Manhiça", "province": "Maputo"}, {"school": "Escola Basica de Manhiça", "province": "Maputo"}, {"school": "Escola S. da Manhiça", "province": "Maputo"}, {"school": "Escola de Educação Básica São Dâmaso", "province": "Maputo"}, {"school": "Escola Basica de Trevo", "province": "Maputo"}, {"school": "Escola S. 10 de Outubro", "province": "Maputo"}, {"school": "Escola S. Nelson Mandela", "province": "Maputo"}, {"school": "Escola S. de Boane", "province": "Maputo"}, {"school": "Escola S. 30 de Janeiro", "province": "Maputo"}, {"school": "Escola Basica 7 de Abril", "province": "Maputo"}, {"school": "UP", "province": "Maputo"}, {"school": "UEM- Fac.Eng", "province": "Maputo"}, {"school": "Escola Superior de Ciências Náuticas (ESCN)", "province": "Maputo"}, {"school": "Escola Secundária Joaquim Chissano", "province": "Maputo"}, {"school": "Escola Secundária Machava Bedene", "province": "Maputo"}, {"school": "Escola Secundária Malangantana Valente Ngwenya", "province": "Maputo"}, {"school": "Universidade Pedagógica Maputo", "province": "Maputo"}, {"school": "Instituto Superior de Ciências da Saúde (ISCISA)", "province": "Maputo"}, {"school": "Escola Secundária Bonifácio Gruveta", "province": "Maputo"}, {"school": "Escola Secundária Matola Gare", "province": "Maputo"}, {"school": "Escola Secundária Samora Machel", "province": "Maputo"}, {"school": "Escola Secundária de Namaacha", "province": "Maputo"}, {"school": "Escola Superior de Jornalismo (ESJ)", "province": "Maputo"}, {"school": "IFPELAC - Malhazine", "province": "Maputo"}, {"school": "Escola Secundária Infulene Benfica", "province": "Maputo"}, {"school": "Inst. Ciências de Saúde do Infulene", "province": "Maputo"}, {"school": "Instituto Agrário de Magude", "province": "Maputo"}, {"school": "Instituto Agrário de Namaacha", "province": "Maputo"}, {"school": "Instituto Agro-Industrial da Moamba", "province": "Maputo"}, {"school": "Instituto Comercial da Catembe", "province": "Maputo"}, {"school": "Instituto de Formação em Administração de Terra e Cartografia", "province": "Maputo"}, {"school": "Instituto de Formação em Administração Pública e Autárquica de Maputo", "province": "Maputo"}, {"school": "Instituto Industrial & de Computação Armando E. Guebuza", "province": "Maputo"}, {"school": "Instituto Industrial e Comercial da Matola", "province": "Maputo"}, {"school": "Instituto Médio Profissional S. Francisco de Assis de Mumemo", "province": "Maputo"}, {"school": "Instituto Médio São José de Lhanguene Centro", "province": "Maputo"}, {"school": "Instituto Superior de Artes e Cultura (ISArC)", "province": "Maputo"}, {"school": "Instituto Agrário de Boane", "province": "Maputo"}, {"school": "Escola Secundária Filipe J. Nyussi", "province": "Maputo"}, {"school": "Escola Secundária Malhampsene", "province": "Maputo"}, {"school": "Escola Secundária de Nkobe", "province": "Maputo"}, {"school": "Centro de Formação Profissional do Fomento", "province": "Maputo"}, {"school": "Centro Regional de Desenvolvimento Sanitário", "province": "Maputo"}, {"school": "Escola Secundária Nwamatijana", "province": "Maputo"}, {"school": "Escola Secundária Quisse Mavota", "province": "Maputo"}, {"school": "ES Xinavane", "province": "Maputo"}, {"school": "ES Z Manganhela", "province": "Maputo"}, {"school": "Escola Comunitária Hitakula", "province": "Maputo"}, {"school": "Escola Comunitária Jhon Wesley", "province": "Maputo"}, {"school": "Escola Secundária Alfredo Namitete", "province": "Maputo"}, {"school": "Escola de Pesca", "province": "Maputo"}, {"school": "Escola Secundária Catembe Ńsime", "province": "Maputo"}, {"school": "Escola Secundária da Catembe", "province": "Maputo"}, {"school": "Escola Magoanine B", "province": "Maputo"}, {"school": "Escola Secundária de Kamubukwane", "province": "Maputo"}, {"school": "Escola Secundária de Infulene (Malate)", "province": "Maputo"}, {"school": "Escola Secundária Catembe Incassane", "province": "Maputo"}, {"school": "Escola Secundária de Bili", "province": "Maputo"}, {"school": "Escola Secundária da Matola", "province": "Maputo"}, {"school": "Instituto Agrário de Ribaue", "province": "Nampula"}, {"school": "Instituto Politécnico ADPP - Nacala AgroPecuária.", "province": "Nampula"}, {"school": "Instituto Politécnico ADPP - Nacala Construção Civil.", "province": "Nampula"}, {"school": "Instituto Técnico Industrial de Carapira", "province": "Nampula"}, {"school": "Instituto Industrial e Comercial de Nampula", "province": "Nampula"}, {"school": "Escola Secundária de Namialo", "province": "Nampula"}, {"school": "Escola Primária e Secundária Samora Machel ", "province": "Nampula"}, {"school": "Escola Secundária de Meconta", "province": "Nampula"}, {"school": "Escola Secundária de Anchilo", "province": "Nampula"}, {"school": "Escola Secundária 12 de Outubro", "province": "Nampula"}, {"school": "Universidade Lúrio (UniLúrio)", "province": "Nampula"}, {"school": "Instituto de Ciências de Saúde de Nampula", "province": "Nampula"}, {"school": "Escola Secundária de Napipine", "province": "Nampula"}, {"school": "Escola Secundária de Rapale", "province": "Nampula"}, {"school": "Escola Secundária Eduardo Nehia", "province": "Nampula"}, {"school": "Escola Secundária de Ribaue", "province": "Nampula"}, {"school": "Instituto Polivalente Marere (IPOMA).", "province": "Nampula"}, {"school": "Escola Secundária 22 de Agosto", "province": "Nampula"}, {"school": "Instituto de Ciências de Nacala", "province": "Nampula"}, {"school": "Unirovuma", "province": "Nampula"}, {"school": "Instituto Industrial de Mugeba", "province": "Nampula"}, {"school": "Escola S. da Ilha de Moçambique", "province": "Nampula"}, {"school": "Escola S. de Nacala  Cidade Alta", "province": "Nampula"}, {"school": "IFPELAC - CPF - Nacala", "province": "Nampula"}, {"school": "Academia Militar Samora Machel - Nampula", "province": "Nampula"}, {"school": "Instituto Politecnico de ADPP - Mzuane Nacala", "province": "Niassa"}, {"school": "Instituto de Ciências de Saúde de Cuamba", "province": "Niassa"}, {"school": "Escola Secundária Cristiano Taimo", "province": "Niassa"}, {"school": "Escola Secundária de Chiulogo", "province": "Niassa"}, {"school": "Escola Secundária de Njacto", "province": "Niassa"}, {"school": "Instituto Agrário Majune Malanga", "province": "Niassa"}, {"school": "Escola Secundária Samora Machel", "province": "Niassa"}, {"school": "Escola Profissional de Ngaúma", "province": "Niassa"}, {"school": "Escola Secundária Geral de Mandimba", "province": "Niassa"}, {"school": "Escola Secundária de Chiulugo", "province": "Niassa"}, {"school": "Escola Secundária Marrupa", "province": "Niassa"}, {"school": "Instituto de Formação de Professores Paulo Samuel Kankomba", "province": "Niassa"}, {"school": "Instituto de Ciências de Saúde de Lichinga", "province": "Niassa"}, {"school": "Escola Secundária de Amizade", "province": "Niassa"}, {"school": "Escola Secundária Eduardo Mondlane", "province": "Niassa"}, {"school": "Instituto Agrário de Lichinga", "province": "Niassa"}, {"school": "Instituto Ecoturismo Armando Emílio Guebuza", "province": "Niassa"}, {"school": "Escola Secundária Geral de Ngaúma/ Massangulo", "province": "Niassa"}, {"school": "Escola Secundária de Dondo", "province": "Sofala"}, {"school": "Universidade Zambeze (UniZambeze)", "province": "Sofala"}, {"school": "Escola Secundária Mathias Manuel Kaphesse", "province": "Sofala"}, {"school": "Instituto Médio Agrário de Estaquinha", "province": "Sofala"}, {"school": "Instituto Politécnico de Nhamatanda-ADPP", "province": "Sofala"}, {"school": "Instituto Médio Agrário de Caia", "province": "Sofala"}, {"school": "Instituto Médio e Politénico de Gorongosa", "province": "Sofala"}, {"school": "Escola Secundaria Nelson Mandela", "province": "Sofala"}, {"school": "Escola secundaria Samora Machel ", "province": "Sofala"}, {"school": "Escola secundaria Eduardo Mondlane Gorongosa", "province": "Sofala"}, {"school": "IInstituto Industrial e Comercial da Beira", "province": "Sofala"}, {"school": "Instituto de formacao em  Administracao Publica e Autarquica da  Beira ", "province": "Sofala"}, {"school": "ESCOLA SECUNDARIA MATEUS SANSAO MUTEMBA", "province": "Sofala"}, {"school": "Escola secundaria de Ponta Gea", "province": "Sofala"}, {"school": "Escola secundaria de Estoril", "province": "Sofala"}, {"school": "Escola Secundaria de Matadouro", "province": "Sofala"}, {"school": "Escola secundaria 25 de Setembro", "province": "Sofala"}, {"school": "Escola Secundaria Muchatazina", "province": "Sofala"}, {"school": "Escola Secundaria Marocanhe", "province": "Sofala"}, {"school": "Instituto De Ciencias de Saude da Beira ", "province": "Sofala"}, {"school": "IInstituto Industrial e Comercial da Beira", "province": "Sofala"}, {"school": "Instituto de formacao em  Administracao Publica e Autarquica da  Beira ", "province": "Sofala"}, {"school": "Instituto De Ciencias de Saude da Beira ", "province": "Sofala"}, {"school": "Instituto de formacao profissinal e Estudos laborais Alberto Cassimo- IFPLAC", "province": "Sofala"}, {"school": "Escola secundaria de Nhamatanda", "province": "Sofala"}, {"school": "Instituto de saude de Nhamatanda", "province": "Sofala"}, {"school": "Escola secundaria de Bandua", "province": "Sofala"}, {"school": "Escola secundaria do Buzi", "province": "Sofala"}, {"school": "Escola secundária Lamego", "province": "Sofala"}, {"school": "Escola secundária de Tica", "province": "Sofala"}, {"school": "Instituto de Formação de Saúde ", "province": "Sofala"}, {"school": "Escola secundária Graça Machel", "province": "Sofala"}, {"school": "Escola secundaria de Mafambisse ", "province": "Sofala"}, {"school": "Escola secundaria de Macharote", "province": "Sofala"}, {"school": "Escola secundária do Dondo", "province": "Sofala"}, {"school": "Escola secundária Mateus Sansão Muthemba", "province": "Sofala"}, {"school": "Escola Comunitária Cristo Rei", "province": "Sofala"}, {"school": "Escola Secundaria de Kassumbadedza", "province": "Tete"}, {"school": "Escola Secundaria de Marara", "province": "Tete"}, {"school": "Escola Secundária de Mpenha", "province": "Tete"}, {"school": "Escola Secundária de Doa", "province": "Tete"}, {"school": "Escola secundaria Messaua", "province": "Tete"}, {"school": "Escola secundaria Emilia Dausse ", "province": "Tete"}, {"school": "Escola secundaria Francisco Manyanga", "province": "Tete"}, {"school": "Escola secundaria de Zóbue", "province": "Tete"}, {"school": "Escola de secundaria de Cateme", "province": "Tete"}, {"school": "Escola secundaria de Chithatha", "province": "Tete"}, {"school": "Escola secundária Samora Machel", "province": "Tete"}, {"school": "Escolas secundária herois moçambicanos ", "province": "Tete"}, {"school": "Instituto de Ciencias de Saude de Tete", "province": "Tete"}, {"school": "Instituto Medio Dom Bosco", "province": "Tete"}, {"school": "Instituto Industrial de Matundo ", "province": "Tete"}, {"school": "Escola secundaria de Chingodzi", "province": "Tete"}, {"school": "Escola Secundaria de CREI", "province": "Tete"}, {"school": "Escola secundaria de Tete", "province": "Tete"}, {"school": "Escola S. Sao Jose de Boroma", "province": "Tete"}, {"school": "Escola Secundária de Domué", "province": "Tete"}, {"school": "Escola Secundária de Furancungo", "province": "Tete"}, {"school": "Escola Secundária 27 de Agosto", "province": "Tete"}, {"school": "Escola Básica Sansão Muthemba", "province": "Tete"}, {"school": "Instituto Comercial Mártires de Wiriyamu", "province": "Tete"}, {"school": "Instituto Superior Politécnico de Songo (ISPS)", "province": "Tete"}, {"school": "Escola Secundária de Mutarara", "province": "Tete"}, {"school": "Instituto Superior Politécnico de Tete (ISPT)", "province": "Tete"}, {"school": "Escola Secundária 25 de Maio", "province": "Tete"}, {"school": "Escola Secundária de Ulongue", "province": "Tete"}, {"school": "Escola Secundária de Lifidzi", "province": "Tete"}, {"school": "Escola Secundária de Fonte Boa", "province": "Tete"}, {"school": "Escola Secundária de Tamuire", "province": "Tete"}, {"school": "Escola Secundaria de Luia", "province": "Tete"}, {"school": "Escola Secundaria Geral de Nicoadala", "province": "Zambezia"}, {"school": "Escola  Secundaria Geral de Inhassunge", "province": "Zambezia"}, {"school": "Escola Superior de Ciencias Marinhas e Costeira", "province": "Zambezia"}, {"school": "Escola Secundaria 25 de Setembro", "province": "Zambezia"}, {"school": "Escola Secundaria Samora Machel", "province": "Zambezia"}, {"school": "Escola Secundaria Josina Machel Mocuba", "province": "Zambezia"}, {"school": "Escola Secundaria de Mocubela", "province": "Zambezia"}, {"school": "Escola Secundaria de Bajone", "province": "Zambezia"}, {"school": "Instituto de Formacao de Professores de Nicoadala", "province": "Zambezia"}, {"school": "Instituto Agropecuário Família Agrícola de Milevane-IAPFAM", "province": "Zambezia"}, {"school": "Instituto Industrial de Murrubambala", "province": "Zambezia"}, {"school": "Instituto Industrial e Comercial Frei Benito", "province": "Zambezia"}, {"school": "Instituto Industrial de Mugeba", "province": "Zambezia"}, {"school": "Instituto Indústrial e Comercial de 1 de Maio", "province": "Zambezia"}, {"school": "Instituto de Ciências de Saúde de Quelimane – ICSQ", "province": "Zambezia"}, {"school": "Instituto de Ciencias de Saúde de Mocuba – ICSM", "province": "Zambezia"}, {"school": "Escola Secundária Licuar", "province": "Zambezia"}, {"school": "Escola Secundária Eduardo Mondlane", "province": "Zambezia"}, {"school": "Escola Secundária de Lugela", "province": "Zambezia"}, {"school": "Escola Secundária de Alto Lugela", "province": "Zambezia"}, {"school": "Escola Secundária Geral de Mocuba", "province": "Zambezia"}, {"school": "Escola Secundaria Geral de Mussama", "province": "Zambezia"}, {"school": "Universidade Licungo", "province": "Zambezia"}, {"school": "Instituto Industrial de Mocuba", "province": "Zambezia"}, {"school": "Escola Secundária Geral de Nauela", "province": "Zambezia"}, {"school": "Escola Secundária de Alto Ligonha", "province": "Zambezia"}];
+const counts = [{"province": "Cabo Delgado", "total": 12}, {"province": "Gaza", "total": 32}, {"province": "Inhambane", "total": 38}, {"province": "Manica", "total": 25}, {"province": "Maputo", "total": 71}, {"province": "Nampula", "total": 25}, {"province": "Niassa", "total": 18}, {"province": "Sofala", "total": 37}, {"province": "Tete", "total": 33}, {"province": "Zambezia", "total": 26}];
+const provCoords = [{"province": "Maputo", "lat": -25.9667, "lng": 32.5833}, {"province": "Gaza", "lat": -25.0045, "lng": 33.6442}, {"province": "Inhambane", "lat": -23.865, "lng": 35.3836}, {"province": "Sofala", "lat": -19.8383, "lng": 34.8389}, {"province": "Manica", "lat": -19.1164, "lng": 33.4833}, {"province": "Tete", "lat": -16.1564, "lng": 33.5867}, {"province": "Zambézia", "lat": -17.8786, "lng": 36.8883}, {"province": "Zambezia", "lat": -17.8786, "lng": 36.8883}, {"province": "Nampula", "lat": -15.1167, "lng": 39.2667}, {"province": "Cabo Delgado", "lat": -12.9667, "lng": 40.4833}, {"province": "Niassa", "lat": -12.9833, "lng": 35.2667}];
+const colorMap = {"Cabo Delgado": "#2BA24C", "Gaza": "#37B558", "Inhambane": "#49C56B", "Manica": "#5BD07B", "Maputo": "#F2C200", "Nampula": "#F5CF33", "Niassa": "#F8DA66", "Sofala": "#FBE499", "Tete": "#E53935", "Zambezia": "#EC5A57"};
+const brandGreen = "#2BA24C";
+
+function norm(s) {
+  return (s || '').toString().trim().toLowerCase()
+    .normalize('NFD').replace(/\p{Mn}/gu, '');
+}
+
+// --- Classificação: "Instituto Superior"/"Escola Superior" => Universidade ---
+function classifySchool(name) {
+  const n = norm(name);
+
+  // Superiores passam a Universidade
+  if (/(instituto\s+superior|\biss?\b|escola\s+superior|faculdade|superior\b)/.test(n))
+    return "Universidade";
+
+  // Universidade explícita
+  if (/(universidade\b|\buniv\b|\buem\b|\bup\b|\bucm\b|isctem\b|isutc\b|isri\b|politecnic|catolic)/.test(n))
+    return "Universidade";
+
+  // Instituto Médio (técnico/profissional/industrial/comercial/agrário/saúde/IFPELAC/etc.)
+  if (/(institut|tecnic|profission|industrial|comercial|agrar|agricol|ci[eê]ncias?\s+de\s+sa[uú]de|sa[uú]de|ifpelac|etp\b)/.test(n))
+    return "Instituto Médio";
+
+  // Secundária
+  if (/(secund[aá]ria|secund[aá]rio|\besg\b|ensino\s+geral|2º?\s*ciclo|completa)/.test(n))
+    return "Secundária";
+
+  // Básica / Primária
+  if (/(b[aá]sica|b[aá]sico|prim[aá]ria|\bep1\b|\bep2\b|1º?\s*ciclo)/.test(n))
+    return "Básica";
+
+  // Por padrão, assumir Instituto Médio (conforme decisão anterior)
+  return "Instituto Médio";
+}
+
+// Enriquecer linhas
+let rows = rowsRaw.map(r => ({...r, category: classifySchool(r.school)}));
+
+// --- Leaflet Map ---
+const map = L.map('map', { zoomControl: true }).setView([-18.5, 35.0], 5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 8, attribution: '&copy; OpenStreetMap'
+}).addTo(map);
+
+const totals = counts.map(d => d.total);
+const maxTotal = Math.max(1, ...totals);
+function scaleRadius(val) {
+  const minR = 12, maxR = 42;
+  return minR + (maxR - minR) * (val / maxTotal);
+}
+const byProv = new Map(counts.map(d => [norm(d.province), d]));
+const mapColors = new Map(Object.entries(colorMap).map(([k,v]) => [norm(k), v]));
+const seen = new Set();
+provCoords.forEach(function(p) {
+  const key = norm(p.province);
+  if (seen.has(key)) return; seen.add(key);
+  const stats = byProv.get(key) || { total:0 };
+  const color = mapColors.get(key) || brandGreen;
+  const marker = L.circleMarker([p.lat, p.lng], {
+    radius: scaleRadius(stats.total || 0),
+    color: '#000', weight: 2,
+    fillColor: color, fillOpacity: 0.85
+  }).addTo(map);
+  marker.bindPopup('<b>' + p.province + '</b><br>Total de escolas: <b>' + (stats.total||0) + '</b>');
+});
+
+// Legend
+const legend = document.getElementById('legend');
+Object.keys(colorMap).sort().forEach(function(prov) {
+  const color = colorMap[prov];
+  const item = document.createElement('div');
+  item.innerHTML = '<span class="swatch" style="background:' + color + '"></span> ' + prov;
+  legend.appendChild(item);
+});
+
+document.getElementById('totAll').textContent = rows.length;
+
+// Chart por província
+const ctx = document.getElementById('barChart').getContext('2d');
+const labels = counts.map(d => d.province);
+const dataVals = counts.map(d => d.total);
+const barColors = counts.map(d => colorMap[d.province] || brandGreen);
+new Chart(ctx, {
+  type: 'bar',
+  data: { labels: labels, datasets: [{ label: 'Total de escolas', data: dataVals, backgroundColor: barColors, borderColor: '#000', borderWidth: 2 }] },
+  options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision:0 } } } }
+});
+
+// ---------- Lista com Categoria (sem "Instituto Superior") ----------
+let currentPage = 1;
+let pageSize = 10;
+let sortKey = 'school';
+let sortDir = 'asc';
+let query = '';
+let catFilter = '';
+
+const pageSizeSel = document.getElementById('pageSize');
+const capNote = document.getElementById('capNote');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const pgInfo = document.getElementById('pgInfo');
+const tbody = document.querySelector('#tbl tbody');
+const qInput = document.getElementById('q');
+const catSel = document.getElementById('catFilter');
+
+function applyCap(value) {
+  const n = parseInt(value, 10);
+  if (n > 25) {
+    capNote.style.display = 'inline';
+    pageSizeSel.value = '25';
+    return 25;
+  } else {
+    capNote.style.display = 'none';
+    return n;
+  }
+}
+pageSizeSel.addEventListener('change', function() {
+  pageSize = applyCap(pageSizeSel.value);
+  currentPage = 1;
+  renderTable();
+});
+pageSize = applyCap(pageSizeSel.value);
+
+let timer = null;
+qInput.addEventListener('input', function() {
+  clearTimeout(timer);
+  timer = setTimeout(function() {
+    query = qInput.value.trim().toLowerCase();
+    currentPage = 1;
+    renderTable();
+  }, 200);
+});
+catSel.addEventListener('change', function() {
+  catFilter = catSel.value;
+  currentPage = 1;
+  renderTable();
+});
+
+prevBtn.addEventListener('click', function() { if (currentPage > 1) { currentPage--; renderTable(); } });
+nextBtn.addEventListener('click', function() { const pages = Math.ceil(getFiltered().length / pageSize); if (currentPage < pages) { currentPage++; renderTable(); } });
+
+document.querySelectorAll('#tbl thead th').forEach(function(th) {
+  th.addEventListener('click', function() {
+    const key = th.getAttribute('data-key');
+    if (!key) return;
+    if (sortKey === key) { sortDir = (sortDir === 'asc' ? 'desc' : 'asc'); }
+    else { sortKey = key; sortDir = 'asc'; }
+    currentPage = 1;
+    renderTable();
+  });
+});
+
+function getFiltered() {
+  let arr = rows;
+  if (catFilter) arr = arr.filter(r => r.category === catFilter);
+  if (!query) return arr;
+  return arr.filter(function(r) {
+    const hay = (String(r.school||'') + ' ' + String(r.province||'') + ' ' + String(r.category||'')).toLowerCase();
+    return hay.indexOf(query) !== -1;
+  });
+}
+
+function getSorted(arr) {
+  return arr.slice().sort(function(a,b) {
+    const av = String(a[sortKey]||'').toLowerCase();
+    const bv = String(b[sortKey]||'').toLowerCase();
+    if (av < bv) return sortDir==='asc' ? -1 : 1;
+    if (av > bv) return sortDir==='asc' ? 1 : -1;
+    return 0;
+  });
+}
+
+function updateBadges() {
+  const countsCat = {'Básica':0,'Secundária':0,'Universidade':0,'Instituto Médio':0};
+  rows.forEach(r => { countsCat[r.category] = (countsCat[r.category]||0) + 1; });
+  document.getElementById('cntBasica').textContent = 'Básica: ' + (countsCat['Básica']||0);
+  document.getElementById('cntSec').textContent = 'Secundária: ' + (countsCat['Secundária']||0);
+  document.getElementById('cntUni').textContent = 'Universidade: ' + (countsCat['Universidade']||0);
+  document.getElementById('cntIM').textContent = 'Inst. Médio: ' + (countsCat['Instituto Médio']||0);
+}
+
+function renderTable() {
+  updateBadges();
+  const filtered = getSorted(getFiltered());
+
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  currentPage = Math.min(currentPage, pages);
+  const start = (currentPage - 1) * pageSize;
+  const end = Math.min(start + pageSize, filtered.length);
+  const slice = filtered.slice(start, end);
+
+  tbody.innerHTML = slice.map(function(r) {
+    return '<tr>' +
+      '<td>' + (r.school||'') + '</td>' +
+      '<td>' + (r.province||'') + '</td>' +
+      '<td>' + (r.category||'') + '</td>' +
+    '</tr>';
+  }).join('');
+
+  document.getElementById('pgInfo').textContent = 'Mostrando ' + (start+1) + '–' + end + ' de ' + filtered.length + '  |  Página ' + currentPage + '/' + pages + (pageSize===25 ? '  |  máx. 25/pg' : '');
+}
+renderTable();
+
+// Export CSV inclui categoria
+function toCSV(rowsArr) {
+  const header = ['Escola','Província','Categoria'];
+  const lines = [header].concat(rowsArr.map(function(r) {
+    return [String(r.school||''), String(r.province||''), String(r.category||'')];
+  })).map(function(cols) {
+    return cols.map(function(val) { return '"' + val.replace(/"/g, '""') + '"'; }).join(',');
+  });
+  return lines.join('\n');
+}
+document.getElementById('btnCsvPage').addEventListener('click', function() {
+  const filtered = getSorted(getFiltered());
+  const start = (currentPage - 1) * pageSize;
+  const end = Math.min(start + pageSize, filtered.length);
+  const pageRows = filtered.slice(start, end);
+  const csv = toCSV(pageRows);
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'escolas_pagina.csv'; a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById('btnCsvAll').addEventListener('click', function() {
+  const filtered = getSorted(getFiltered());
+  const csv = toCSV(filtered);
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'escolas_filtrado.csv'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+</script>
+</body>
+</html>
